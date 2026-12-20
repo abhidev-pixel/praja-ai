@@ -77,42 +77,36 @@ cd backend
 
 ---
 
-## Free Public URL Deployment (GitHub + Hugging Face Spaces + Vercel, \$0)
+## Free Public URL Deployment (GitHub + Render Free Tier + Vercel, \$0)
 
 If you want a permanent public link to share on LinkedIn for \$0:
 
-### Step 1: Push Your Code to GitHub
-Make sure `.env` is **not** committed (`.gitignore` already excludes `.env`, `.venv/`, `backend/chroma_db/`, and `frontend/node_modules/`).
+### Step 1: Deploy the Backend on Render (Free 512 MB RAM Tier)
+1. Go to [render.com](https://render.com) and sign in with **GitHub**.
+2. Click **New + → Web Service** and select your `praja-ai` repository.
+3. Configure:
+   - **Root Directory:** `backend`
+   - **Runtime:** `Python 3`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Instance Type:** **Free (\$0/month)**
+4. Under **Environment Variables**, add:
+   - `GEMINI_API_KEY` = your Gemini API key
+   - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
+   - `APP_ENV` = `production`
+   - `ALLOWED_ORIGINS` = `https://<your-vercel-app>.vercel.app` (update after Step 2)
+5. Click **Create Web Service** and copy your Render URL (e.g., `https://praja-ai-backend.onrender.com`).
 
-```powershell
-git init
-git add .
-git commit -m "Initial Praja AI MVP"
-git branch -M main
-git remote add origin https://github.com/<your-username>/praja-ai.git
-git push -u origin main
-```
+> [!NOTE]
+> Render's free tier uses an ephemeral filesystem (it resets on sleep/redeploy). Praja AI automatically re-ingests `chunks/kerala_police_act_chunks_cleaned.jsonl` into ChromaDB on startup using lightweight ONNX `all-MiniLM-L6-v2` embeddings (~150 MB RAM, no PyTorch).
 
-### Step 2: Deploy the Backend on Hugging Face Spaces (Free 16 GB RAM)
-1. Go to [huggingface.co/spaces](https://huggingface.co/spaces) → **Create new Space**.
-2. Choose **Docker** as the Space SDK, **Blank** template, and **CPU basic (16 GB RAM — Free)**.
-3. Push this repository to the Space's Git remote (it uses the root `Dockerfile` on port `7860` and auto-ingests `chunks/kerala_police_act_chunks_cleaned.jsonl` on startup).
-4. In the Space's **Settings → Variables and secrets**, add:
-   - **Secret:** `GEMINI_API_KEY` = your Gemini API key
-   - **Variable:** `ALLOWED_ORIGINS` = `https://<your-vercel-app>.vercel.app` (you can update this after Step 3)
-5. Copy your Space's direct URL (e.g., `https://<your-username>-praja-ai.hf.space`).
-
-### Step 3: Deploy the Frontend on Vercel (Free)
-1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import your GitHub repository.
+### Step 2: Deploy the Frontend on Vercel (Free)
+1. Go to [vercel.com](https://vercel.com) → **Add New Project** → import `abhidev-pixel/praja-ai`.
 2. Set **Root Directory** to `frontend`.
 3. Add the environment variable:
-   - `NEXT_PUBLIC_API_URL` = `https://<your-username>-praja-ai.hf.space`
+   - `NEXT_PUBLIC_API_URL` = your Render backend URL (e.g., `https://praja-ai-backend.onrender.com`)
 4. Click **Deploy** — Vercel will give you your public URL (e.g., `https://praja-ai.vercel.app`) to share on LinkedIn!
-5. Go back to Hugging Face Space Settings and set `ALLOWED_ORIGINS` to your exact Vercel URL.
-
----
-
-## Alternative Backend: Render (Paid Disk Recommended)
+5. Go back to Render → **Environment** and set `ALLOWED_ORIGINS` to your exact Vercel URL.
 
 ### Backend on Render
 
