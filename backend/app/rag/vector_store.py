@@ -150,6 +150,31 @@ class LegalVectorStore:
             "collection_total": self.count,
         }
 
+    def ingest_precomputed(self, json_path: Path, batch_size: int = 64) -> Dict[str, int]:
+        """Load precomputed embeddings JSON into ChromaDB with zero embedding API calls."""
+        if not json_path.exists():
+            raise FileNotFoundError(f"Precomputed file not found: {json_path}")
+
+        records: List[Dict[str, Any]] = json.loads(json_path.read_text(encoding="utf-8"))
+        existing_ids = set(self._collection.get(include=[])["ids"])
+        pending = [r for r in records if r["id"] not in existing_ids]
+
+        for i in range(0, len(pending), batch_size):
+            batch = pending[i : i + batch_size]
+            self._collection.add(
+                ids=[item["id"] for item in batch],
+                documents=[item["document"] for item in batch],
+                metadatas=[item["metadata"] for item in batch],
+                embeddings=[item["embedding"] for item in batch],
+            )
+
+        return {
+            "total_records": len(records),
+            "inserted": len(pending),
+            "skipped": len(records) - len(pending),
+            "collection_total": self.count,
+        }
+
     def search(
         self,
         query: str,

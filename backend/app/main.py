@@ -46,19 +46,28 @@ async def lifespan(app: FastAPI):
     store = get_vector_store()
     if store.count == 0:
         backend_dir = Path(__file__).resolve().parent.parent
-        candidates = [
-            backend_dir.parent / "chunks" / "kerala_police_act_chunks_cleaned.jsonl",
-            backend_dir / "data" / "kerala_police_act_chunks_cleaned.jsonl",
-        ]
-        for jsonl_path in candidates:
-            if jsonl_path.exists():
-                stats = store.ingest_jsonl(jsonl_path)
-                logger.info(
-                    "Auto-ingested %d sections from %s",
-                    stats["inserted"],
-                    jsonl_path.name,
-                )
-                break
+        precomputed = backend_dir / "data" / "kerala_police_act_embeddings.json"
+        if settings.embedding_model.startswith("gemini-embedding") and precomputed.exists():
+            stats = store.ingest_precomputed(precomputed)
+            logger.info(
+                "Loaded %d precomputed sections from %s",
+                stats["inserted"],
+                precomputed.name,
+            )
+        else:
+            candidates = [
+                backend_dir.parent / "chunks" / "kerala_police_act_chunks_cleaned.jsonl",
+                backend_dir / "data" / "kerala_police_act_chunks_cleaned.jsonl",
+            ]
+            for jsonl_path in candidates:
+                if jsonl_path.exists():
+                    stats = store.ingest_jsonl(jsonl_path)
+                    logger.info(
+                        "Auto-ingested %d sections from %s",
+                        stats["inserted"],
+                        jsonl_path.name,
+                    )
+                    break
     logger.info("Vector store initialized. Indexed sections: %d", store.count)
     yield
 

@@ -66,9 +66,12 @@ class EmbeddingService:
             return []
 
         if self._use_gemini:
+            from google.genai import types
+
             result = self.genai_client.models.embed_content(
                 model=self.model_name,
                 contents=texts,
+                config=types.EmbedContentConfig(output_dimensionality=768),
             )
             return [_l2_normalize(list(emb.values)) for emb in result.embeddings]
 
