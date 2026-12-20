@@ -1,0 +1,10 @@
+.venv/
+.env
+frontend/
+legal_documents/
+extracted_text/
+backend/chroma_db/
+backend/.pytest_cache/
+__pycache__/
+*.pyc
+.git/
