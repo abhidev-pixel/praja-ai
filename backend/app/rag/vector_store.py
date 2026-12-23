@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import chromadb
 from chromadb.api.models.Collection import Collection
+from chromadb.config import Settings as ChromaSettings
 
 from app.config import get_settings
 from app.rag.embeddings import EmbeddingService, get_embedding_service
@@ -67,7 +68,10 @@ class LegalVectorStore:
         self.persist_dir.mkdir(parents=True, exist_ok=True)
         self.collection_name = collection_name
         self.embedding_service = embedding_service
-        self._client = chromadb.PersistentClient(path=str(self.persist_dir))
+        self._client = chromadb.PersistentClient(
+            path=str(self.persist_dir),
+            settings=ChromaSettings(anonymized_telemetry=False),
+        )
         self._collection: Collection = self._client.get_or_create_collection(
             name=self.collection_name,
             metadata={"hnsw:space": "cosine"},
